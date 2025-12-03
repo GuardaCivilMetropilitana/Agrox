@@ -1,0 +1,1916 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgroX - Sistema de Cultivo Inteligente</title>
+    <!-- Firebase SDK -->
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+      import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-analytics.js";
+      import { 
+        getAuth, 
+        createUserWithEmailAndPassword, 
+        signInWithEmailAndPassword, 
+        onAuthStateChanged, 
+        signOut,
+        GoogleAuthProvider,
+        signInWithPopup
+      } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+      import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+      const firebaseConfig = {
+        apiKey: "AIzaSyDE1p_pFKwbkot8Zc-Vo39XUCBB0dX4t5M",
+        authDomain: "agrox-2466d.firebaseapp.com",
+        projectId: "agrox-2466d",
+        storageBucket: "agrox-2466d.firebasestorage.app",
+        messagingSenderId: "253850659446",
+        appId: "1:253850659446:web:3204e306a670033f0f4d57",
+        measurementId: "G-Y2VF9VHPNK"
+      };
+
+      // Initialize Firebase
+      const app = initializeApp(firebaseConfig);
+      const analytics = getAnalytics(app);
+      const auth = getAuth(app);
+      const db = getFirestore(app);
+      const googleProvider = new GoogleAuthProvider();
+      
+      // Configurações adicionais do provedor Google
+      googleProvider.setCustomParameters({
+        prompt: 'select_account'
+      });
+      
+      // Make Firebase available globally
+      window.firebase = { 
+        app, 
+        auth, 
+        db, 
+        googleProvider,
+        createUserWithEmailAndPassword, 
+        signInWithEmailAndPassword, 
+        onAuthStateChanged, 
+        signOut,
+        GoogleAuthProvider,
+        signInWithPopup,
+        doc, 
+        setDoc, 
+        getDoc 
+      };
+      
+      console.log("Firebase inicializado com sucesso!");
+    </script>
+    <!-- Three.js for 3D visualization -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Chart.js for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2e7d32;
+            --primary-light: #4caf50;
+            --primary-dark: #1b5e20;
+            --secondary-color: #ff9800;
+            --secondary-light: #ffb74d;
+            --light-color: #f5f5f5;
+            --dark-color: #333;
+            --gray-color: #777;
+            --border-radius: 12px;
+            --box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            line-height: 1.6;
+            color: var(--dark-color);
+            background-color: #f9f9f9;
+            min-height: 100vh;
+        }
+
+        h1, h2, h3, h4 {
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Login/Register Styles */
+        .auth-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(rgba(46, 125, 50, 0.85), rgba(27, 94, 32, 0.9)), url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80');
+            background-size: cover;
+            background-position: center;
+        }
+
+        .auth-box {
+            background-color: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            width: 100%;
+            max-width: 450px;
+            padding: 2.5rem;
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .auth-header h2 {
+            color: var(--primary-dark);
+            font-size: 2rem;
+        }
+
+        .auth-header p {
+            color: var(--gray-color);
+        }
+
+        .auth-tabs {
+            display: flex;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid #eee;
+        }
+
+        .auth-tab {
+            flex: 1;
+            padding: 0.8rem;
+            text-align: center;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            border-bottom: 3px solid transparent;
+        }
+
+        .auth-tab.active {
+            color: var(--primary-color);
+            border-bottom: 3px solid var(--primary-color);
+        }
+
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--dark-color);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: var(--transition);
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(46, 125, 50, 0.2);
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 0.8rem 1.5rem;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            text-align: center;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background-color: var(--secondary-color);
+        }
+
+        .btn-secondary:hover {
+            background-color: #ef6c00;
+        }
+
+        .btn-block {
+            width: 100%;
+        }
+
+        /* Google Login Button */
+        .btn-google {
+            background-color: #ffffff;
+            color: #757575;
+            border: 1px solid #ddd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-google:hover {
+            background-color: #f5f5f5;
+            border-color: #ccc;
+            transform: translateY(-2px);
+        }
+
+        .btn-google i {
+            color: #4285F4;
+            font-size: 1.2rem;
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            margin: 1.5rem 0;
+            color: var(--gray-color);
+        }
+
+        .divider::before,
+        .divider::after {
+            content: "";
+            flex: 1;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .divider span {
+            padding: 0 1rem;
+            font-size: 0.9rem;
+        }
+
+        .auth-footer {
+            text-align: center;
+            margin-top: 1.5rem;
+            color: var(--gray-color);
+        }
+
+        .auth-footer a {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+
+        .auth-footer a:hover {
+            text-decoration: underline;
+        }
+
+        .error-message {
+            color: #d32f2f;
+            background-color: #ffebee;
+            padding: 0.8rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+
+        .success-message {
+            color: var(--primary-dark);
+            background-color: #e8f5e9;
+            padding: 0.8rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+
+        /* Main Dashboard Styles */
+        .dashboard-container {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .header {
+            background-color: white;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 1rem 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--primary-dark);
+            font-size: 1.5rem;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .logo i {
+            font-size: 1.8rem;
+        }
+
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: var(--primary-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .logout-btn {
+            background-color: transparent;
+            color: var(--primary-color);
+            border: 1px solid var(--primary-color);
+            padding: 0.5rem 1rem;
+        }
+
+        .logout-btn:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 2rem 0;
+        }
+
+        .dashboard-title {
+            margin-bottom: 2rem;
+        }
+
+        .dashboard-title h1 {
+            font-size: 2.2rem;
+            color: var(--primary-dark);
+        }
+
+        .dashboard-title p {
+            color: var(--gray-color);
+            font-size: 1.1rem;
+        }
+
+        /* Crop Cards */
+        .crops-section {
+            margin-bottom: 3rem;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .crops-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .crop-card {
+            background-color: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            overflow: hidden;
+            transition: var(--transition);
+            cursor: pointer;
+        }
+
+        .crop-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .crop-card.active {
+            border: 2px solid var(--primary-color);
+        }
+
+        .crop-image {
+            height: 160px;
+            background-size: cover;
+            background-position: center;
+            background-color: #e8f5e9;
+        }
+
+        .crop-info {
+            padding: 1.5rem;
+        }
+
+        .crop-name {
+            font-size: 1.3rem;
+            margin-bottom: 0.5rem;
+            color: var(--primary-dark);
+        }
+
+        .crop-scientific {
+            font-size: 0.9rem;
+            color: var(--gray-color);
+            font-style: italic;
+            margin-bottom: 1rem;
+        }
+
+        .crop-details {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 1rem;
+        }
+
+        .crop-detail {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.9rem;
+            color: var(--dark-color);
+        }
+
+        .crop-detail i {
+            color: var(--primary-color);
+        }
+
+        .crop-select-btn {
+            width: 100%;
+            margin-top: 0.5rem;
+        }
+
+        /* Dashboard Layout */
+        .dashboard-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 992px) {
+            .dashboard-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .info-panel, .visualization-panel {
+            background-color: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            padding: 1.5rem;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 1.5rem;
+            color: var(--primary-dark);
+        }
+
+        .panel-header i {
+            font-size: 1.5rem;
+        }
+
+        /* PH and Weather Info */
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .info-card {
+            padding: 1.2rem;
+            border-radius: 10px;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .info-card.ph {
+            background: linear-gradient(to right, #4caf50, #2e7d32);
+        }
+
+        .info-card.temperature {
+            background: linear-gradient(to right, #ff9800, #ef6c00);
+        }
+
+        .info-card.rain {
+            background: linear-gradient(to right, #2196f3, #0d47a1);
+        }
+
+        .info-card.soil {
+            background: linear-gradient(to right, #795548, #5d4037);
+        }
+
+        .info-card .value {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .info-card .label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        /* 3D Visualization */
+        #crop-3d-visualization {
+            width: 100%;
+            height: 400px;
+            border-radius: 10px;
+            background-color: #f0f0f0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .visualization-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .control-btn {
+            background-color: #f0f0f0;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .control-btn:hover {
+            background-color: var(--primary-light);
+            color: white;
+        }
+
+        .control-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        /* Implement Cards */
+        .implements-section {
+            margin-top: 3rem;
+        }
+
+        .implements-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .implement-card {
+            background-color: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            overflow: hidden;
+            transition: var(--transition);
+        }
+
+        .implement-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .implement-image {
+            height: 140px;
+            background-color: #eee;
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        .implement-info {
+            padding: 1.2rem;
+        }
+
+        .implement-name {
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+            color: var(--primary-dark);
+        }
+
+        .implement-type {
+            font-size: 0.9rem;
+            color: var(--gray-color);
+            margin-bottom: 0.8rem;
+        }
+
+        /* Footer */
+        .footer {
+            background-color: var(--primary-dark);
+            color: white;
+            padding: 2rem 0;
+            margin-top: 3rem;
+        }
+
+        .footer-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .footer-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 20px;
+        }
+
+        .footer-links a {
+            color: white;
+            text-decoration: none;
+            transition: var(--transition);
+        }
+
+        .footer-links a:hover {
+            color: var(--secondary-light);
+        }
+
+        @media (max-width: 768px) {
+            .auth-box {
+                padding: 1.5rem;
+                margin: 1rem;
+            }
+
+            .header-content, .footer-content {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .user-menu {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .crops-grid, .implements-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Authentication Section -->
+    <div id="auth-container" class="auth-container">
+        <div class="auth-box">
+            <div class="auth-header">
+                <h2>AgroX</h2>
+                <p>Sistema de Cultivo Inteligente</p>
+            </div>
+            
+            <div class="auth-tabs">
+                <div class="auth-tab active" id="login-tab">Entrar</div>
+                <div class="auth-tab" id="register-tab">Registrar</div>
+            </div>
+            
+            <div id="error-message" class="error-message hidden"></div>
+            <div id="success-message" class="success-message hidden"></div>
+            
+            <!-- Login Form -->
+            <form id="login-form" class="auth-form">
+                <div class="form-group">
+                    <label for="login-email">E-mail</label>
+                    <input type="email" id="login-email" class="form-control" placeholder="seu@email.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Senha</label>
+                    <input type="password" id="login-password" class="form-control" placeholder="Sua senha" required>
+                </div>
+                <button type="submit" class="btn btn-block">Entrar</button>
+                
+                <div class="divider">
+                    <span>ou</span>
+                </div>
+                
+                <button type="button" class="btn btn-block btn-google" id="google-login-btn">
+                    <i class="fab fa-google"></i> Entrar com Google
+                </button>
+            </form>
+            
+            <!-- Register Form -->
+            <form id="register-form" class="auth-form hidden">
+                <div class="form-group">
+                    <label for="register-name">Nome Completo</label>
+                    <input type="text" id="register-name" class="form-control" placeholder="Seu nome completo" required>
+                </div>
+                <div class="form-group">
+                    <label for="register-email">E-mail</label>
+                    <input type="email" id="register-email" class="form-control" placeholder="seu@email.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="register-password">Senha</label>
+                    <input type="password" id="register-password" class="form-control" placeholder="Mínimo 6 caracteres" required minlength="6">
+                </div>
+                <div class="form-group">
+                    <label for="register-confirm-password">Confirmar Senha</label>
+                    <input type="password" id="register-confirm-password" class="form-control" placeholder="Digite a senha novamente" required minlength="6">
+                </div>
+                <button type="submit" class="btn btn-block btn-secondary">Criar Conta</button>
+                
+                <div class="divider">
+                    <span>ou</span>
+                </div>
+                
+                <button type="button" class="btn btn-block btn-google" id="google-register-btn">
+                    <i class="fab fa-google"></i> Registrar com Google
+                </button>
+            </form>
+            
+            <div class="auth-footer">
+                <p id="auth-footer-text">Não tem uma conta? <a href="#" id="switch-to-register">Registre-se aqui</a></p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Dashboard -->
+    <div id="dashboard-container" class="dashboard-container hidden">
+        <!-- Header -->
+        <header class="header">
+            <div class="container header-content">
+                <a href="#" class="logo">
+                    <i class="fas fa-seedling"></i>
+                    <span>AgroX</span>
+                </a>
+                
+                <div class="user-menu">
+                    <div class="user-info">
+                        <div class="user-avatar" id="user-avatar">U</div>
+                        <span id="user-name">Usuário</span>
+                    </div>
+                    <button class="btn logout-btn" id="logout-btn">
+                        <i class="fas fa-sign-out-alt"></i> Sair
+                    </button>
+                </div>
+            </div>
+        </header>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="container">
+                <div class="dashboard-title">
+                    <h1>Selecionar Cultivo</h1>
+                    <p>Escolha uma cultura para visualizar informações detalhadas sobre plantio, colheita e condições ideais</p>
+                </div>
+                
+                <!-- Crops Selection -->
+                <section class="crops-section">
+                    <div class="section-header">
+                        <h2><i class="fas fa-leaf"></i> Cultivos Disponíveis</h2>
+                        <div class="visualization-controls">
+                            <button class="control-btn active" id="view-plant-btn">
+                                <i class="fas fa-seedling"></i> Planta
+                            </button>
+                            <button class="control-btn" id="view-field-btn">
+                                <i class="fas fa-tractor"></i> Campo
+                            </button>
+                            <button class="control-btn" id="view-implements-btn">
+                                <i class="fas fa-tools"></i> Implementos
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="crops-grid" id="crops-grid">
+                        <!-- Crop cards will be dynamically inserted here -->
+                    </div>
+                </section>
+                
+                <!-- Dashboard Layout -->
+                <div class="dashboard-layout">
+                    <!-- Left Panel: Information -->
+                    <div class="info-panel">
+                        <div class="panel-header">
+                            <i class="fas fa-info-circle"></i>
+                            <h3>Informações do Cultivo</h3>
+                        </div>
+                        
+                        <div id="crop-details">
+                            <p>Selecione um cultivo para visualizar informações detalhadas.</p>
+                        </div>
+                        
+                        <div class="info-grid" id="condition-cards">
+                            <!-- Condition cards will be dynamically inserted here -->
+                        </div>
+                    </div>
+                    
+                    <!-- Right Panel: 3D Visualization -->
+                    <div class="visualization-panel">
+                        <div class="panel-header">
+                            <i class="fas fa-cube"></i>
+                            <h3>Visualização 3D</h3>
+                        </div>
+                        
+                        <div id="crop-3d-visualization">
+                            <!-- 3D visualization will be rendered here -->
+                        </div>
+                        
+                        <div class="visualization-controls">
+                            <button class="control-btn" id="rotate-view-btn">
+                                <i class="fas fa-sync-alt"></i> Girar
+                            </button>
+                            <button class="control-btn" id="zoom-in-btn">
+                                <i class="fas fa-search-plus"></i> Aproximar
+                            </button>
+                            <button class="control-btn" id="zoom-out-btn">
+                                <i class="fas fa-search-minus"></i> Afastar
+                            </button>
+                            <button class="control-btn" id="reset-view-btn">
+                                <i class="fas fa-redo"></i> Resetar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Implements Section -->
+                <section class="implements-section">
+                    <div class="section-header">
+                        <h2><i class="fas fa-tractor"></i> Implementos Agrícolas</h2>
+                    </div>
+                    
+                    <div class="implements-grid" id="implements-grid">
+                        <!-- Implement cards will be dynamically inserted here -->
+                    </div>
+                </section>
+            </div>
+        </main>
+        
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="container footer-content">
+                <div class="footer-logo">
+                    <i class="fas fa-seedling"></i>
+                    <span>AgroX</span>
+                </div>
+                <div class="footer-links">
+                    <a href="#"><i class="fas fa-question-circle"></i> Ajuda</a>
+                    <a href="#"><i class="fas fa-envelope"></i> Contato</a>
+                    <a href="#"><i class="fas fa-shield-alt"></i> Privacidade</a>
+                </div>
+                <p>&copy; 2023 AgroX - Todos os direitos reservados</p>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // Crop Data
+        const cropsData = [
+            {
+                id: 1,
+                name: "Cana-de-Açúcar",
+                scientific: "Saccharum officinarum",
+                image: "https://images.unsplash.com/photo-1625246335525-f6e3f59b4c2a?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80",
+                plantingSeason: "Set - Nov",
+                harvestSeason: "Abr - Dez",
+                growthCycle: "12-18 meses",
+                ph: "5.5 - 6.5",
+                temperature: "20°C - 30°C",
+                rainfall: "1500 - 2500 mm/ano",
+                soil: "Argiloso, bem drenado",
+                description: "A cana-de-açúcar é uma cultura perene, rica em sacarose, utilizada principalmente para produção de açúcar e etanol."
+            },
+            {
+                id: 2,
+                name: "Trigo",
+                scientific: "Triticum aestivum",
+                image: "https://images.unsplash.com/photo-1598300042247-d088f8ab3a91?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80",
+                plantingSeason: "Abr - Jun",
+                harvestSeason: "Set - Nov",
+                growthCycle: "4-5 meses",
+                ph: "6.0 - 7.5",
+                temperature: "15°C - 25°C",
+                rainfall: "500 - 800 mm/ciclo",
+                soil: "Fértil, bem drenado",
+                description: "O trigo é um cereal fundamental na alimentação mundial, usado para produção de farinha, pães, massas e outros alimentos."
+            },
+            {
+                id: 3,
+                name: "Milho",
+                scientific: "Zea mays",
+                image: "https://images.unsplash.com/photo-1551754655-cd27e38d2076?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80",
+                plantingSeason: "Set - Dez",
+                harvestSeason: "Fev - Mai",
+                growthCycle: "3-4 meses",
+                ph: "5.5 - 7.0",
+                temperature: "18°C - 32°C",
+                rainfall: "600 - 900 mm/ciclo",
+                soil: "Profundo, fértil, bem drenado",
+                description: "O milho é um dos cereais mais cultivados no mundo, utilizado para alimentação humana, animal e produção de biocombustíveis."
+            },
+            {
+                id: 4,
+                name: "Soja",
+                scientific: "Glycine max",
+                image: "https://images.unsplash.com/photo-1563013546-b6498c5d7a65?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80",
+                plantingSeason: "Out - Dez",
+                harvestSeason: "Mar - Mai",
+                growthCycle: "3-5 meses",
+                ph: "6.0 - 7.0",
+                temperature: "20°C - 30°C",
+                rainfall: "450 - 800 mm/ciclo",
+                soil: "Argiloso, fértil, bem drenado",
+                description: "A soja é uma leguminosa rica em proteínas, utilizada para produção de óleo, ração animal e diversos produtos alimentícios."
+            },
+            {
+                id: 5,
+                name: "Café",
+                scientific: "Coffea arabica",
+                image: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80",
+                plantingSeason: "Set - Nov",
+                harvestSeason: "Mai - Set",
+                growthCycle: "2-4 anos (primeira colheita)",
+                ph: "5.0 - 6.0",
+                temperature: "18°C - 24°C",
+                rainfall: "1500 - 2000 mm/ano",
+                soil: "Vulcânico, bem drenado",
+                description: "O café é uma das commodities mais importantes do mundo, cultivado principalmente para produção da bebida estimulante."
+            },
+            {
+                id: 6,
+                name: "Arroz",
+                scientific: "Oryza sativa",
+                image: "https://images.unsplash.com/photo-1586201375761-83865001e31c?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80",
+                plantingSeason: "Out - Dez",
+                harvestSeason: "Mar - Mai",
+                growthCycle: "3-6 meses",
+                ph: "5.5 - 6.5",
+                temperature: "20°C - 35°C",
+                rainfall: "1000 - 2000 mm/ciclo",
+                soil: "Argiloso, com boa retenção de água",
+                description: "O arroz é o alimento básico para mais da metade da população mundial, sendo cultivado em sistemas irrigados ou de sequeiro."
+            }
+        ];
+
+        // Implement Data
+        const implementsData = [
+            {
+                id: 1,
+                name: "Trator Agrícola",
+                type: "Mecanização",
+                image: "tractor.png",
+                description: "Utilizado para preparação do solo, plantio e outras operações agrícolas.",
+                compatibleCrops: [1, 2, 3, 4, 5, 6]
+            },
+            {
+                id: 2,
+                name: "Colheitadeira",
+                type: "Colheita",
+                image: "harvester.png",
+                description: "Máquina para colheita de grãos como trigo, milho e soja.",
+                compatibleCrops: [2, 3, 4, 6]
+            },
+            {
+                id: 3,
+                name: "Plantadora Direta",
+                type: "Plantio",
+                image: "planter.png",
+                description: "Equipamento para plantio direto, preservando a estrutura do solo.",
+                compatibleCrops: [1, 2, 3, 4, 6]
+            },
+            {
+                id: 4,
+                name: "Pulverizador",
+                type: "Aplicação",
+                image: "sprayer.png",
+                description: "Para aplicação de defensivos agrícolas e fertilizantes foliares.",
+                compatibleCrops: [1, 2, 3, 4, 5, 6]
+            },
+            {
+                id: 5,
+                name: "Irrigador Pivô",
+                type: "Irrigação",
+                image: "irrigator.png",
+                description: "Sistema de irrigação por pivô central para grandes áreas.",
+                compatibleCrops: [1, 2, 3, 4, 6]
+            },
+            {
+                id: 6,
+                name: "Colheitadeira de Cana",
+                type: "Colheita Especializada",
+                image: "sugarcane_harvester.png",
+                description: "Máquina específica para colheita de cana-de-açúcar.",
+                compatibleCrops: [1]
+            }
+        ];
+
+        // DOM Elements
+        const authContainer = document.getElementById('auth-container');
+        const dashboardContainer = document.getElementById('dashboard-container');
+        const loginForm = document.getElementById('login-form');
+        const registerForm = document.getElementById('register-form');
+        const loginTab = document.getElementById('login-tab');
+        const registerTab = document.getElementById('register-tab');
+        const switchToRegister = document.getElementById('switch-to-register');
+        const errorMessage = document.getElementById('error-message');
+        const successMessage = document.getElementById('success-message');
+        const logoutBtn = document.getElementById('logout-btn');
+        const userAvatar = document.getElementById('user-avatar');
+        const userName = document.getElementById('user-name');
+        const cropsGrid = document.getElementById('crops-grid');
+        const cropDetails = document.getElementById('crop-details');
+        const conditionCards = document.getElementById('condition-cards');
+        const implementsGrid = document.getElementById('implements-grid');
+        const visualizationContainer = document.getElementById('crop-3d-visualization');
+        const googleLoginBtn = document.getElementById('google-login-btn');
+        const googleRegisterBtn = document.getElementById('google-register-btn');
+
+        // Current State
+        let currentUser = null;
+        let selectedCrop = null;
+        let currentView = 'plant'; // 'plant', 'field', or 'implements'
+        let isFirebaseAvailable = false;
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            // Check if Firebase is available
+            isFirebaseAvailable = window.firebase && window.firebase.auth;
+            
+            if (isFirebaseAvailable) {
+                console.log("Firebase está disponível");
+                // Setup authentication state listener
+                window.firebase.onAuthStateChanged(window.firebase.auth, (user) => {
+                    if (user) {
+                        // User is signed in
+                        currentUser = user;
+                        showDashboard();
+                        loadUserData(user);
+                    } else {
+                        // User is signed out
+                        showAuth();
+                    }
+                });
+            } else {
+                // If Firebase fails to load, show demo mode
+                console.log("Firebase não carregou, mostrando modo de demonstração");
+                showDemoMode();
+            }
+
+            // Setup event listeners
+            setupEventListeners();
+            
+            // Load crops
+            loadCrops();
+            
+            // Load implements
+            loadImplements();
+            
+            // Initialize 3D visualization
+            init3DVisualization();
+        });
+
+        // Show demo mode
+        function showDemoMode() {
+            // Add demo mode indicator
+            const demoIndicator = document.createElement('div');
+            demoIndicator.style.cssText = `
+                position: fixed;
+                top: 10px;
+                right: 10px;
+                background: #ff9800;
+                color: white;
+                padding: 5px 10px;
+                border-radius: 4px;
+                font-size: 12px;
+                z-index: 1000;
+            `;
+            demoIndicator.textContent = 'Modo Demonstração';
+            document.body.appendChild(demoIndicator);
+            
+            // Show login screen but allow demo access
+            showAuth();
+            
+            // Add demo login button
+            const demoLoginBtn = document.createElement('button');
+            demoLoginBtn.className = 'btn btn-block';
+            demoLoginBtn.style.marginTop = '10px';
+            demoLoginBtn.style.backgroundColor = '#ff9800';
+            demoLoginBtn.textContent = 'Entrar como Demo';
+            demoLoginBtn.onclick = function() {
+                currentUser = { 
+                    displayName: "Usuário Demo", 
+                    email: "demo@agrox.com",
+                    uid: "demo-user"
+                };
+                showDashboard();
+                loadDemoData();
+            };
+            
+            loginForm.appendChild(demoLoginBtn);
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Auth tab switching
+            loginTab.addEventListener('click', () => switchAuthTab('login'));
+            registerTab.addEventListener('click', () => switchAuthTab('register'));
+            switchToRegister.addEventListener('click', (e) => {
+                e.preventDefault();
+                switchAuthTab('register');
+            });
+
+            // Auth form submissions
+            loginForm.addEventListener('submit', handleLogin);
+            registerForm.addEventListener('submit', handleRegister);
+            
+            // Google login buttons
+            if (googleLoginBtn) {
+                googleLoginBtn.addEventListener('click', handleGoogleLogin);
+            }
+            if (googleRegisterBtn) {
+                googleRegisterBtn.addEventListener('click', handleGoogleLogin);
+            }
+            
+            // Logout button
+            logoutBtn.addEventListener('click', handleLogout);
+            
+            // View control buttons
+            document.getElementById('view-plant-btn').addEventListener('click', () => switchView('plant'));
+            document.getElementById('view-field-btn').addEventListener('click', () => switchView('field'));
+            document.getElementById('view-implements-btn').addEventListener('click', () => switchView('implements'));
+            
+            // 3D visualization controls
+            document.getElementById('rotate-view-btn').addEventListener('click', rotateView);
+            document.getElementById('zoom-in-btn').addEventListener('click', zoomIn);
+            document.getElementById('zoom-out-btn').addEventListener('click', zoomOut);
+            document.getElementById('reset-view-btn').addEventListener('click', resetView);
+        }
+
+        // Switch between login and register tabs
+        function switchAuthTab(tab) {
+            if (tab === 'login') {
+                loginTab.classList.add('active');
+                registerTab.classList.remove('active');
+                loginForm.classList.remove('hidden');
+                registerForm.classList.add('hidden');
+                document.getElementById('auth-footer-text').innerHTML = 'Não tem uma conta? <a href="#" id="switch-to-register">Registre-se aqui</a>';
+                // Re-add event listener for the new link
+                const switchLink = document.getElementById('switch-to-register');
+                if (switchLink) {
+                    switchLink.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        switchAuthTab('register');
+                    });
+                }
+            } else {
+                registerTab.classList.add('active');
+                loginTab.classList.remove('active');
+                registerForm.classList.remove('hidden');
+                loginForm.classList.add('hidden');
+                document.getElementById('auth-footer-text').innerHTML = 'Já tem uma conta? <a href="#" id="switch-to-login">Faça login aqui</a>';
+                // Re-add event listener for the new link
+                const switchLink = document.getElementById('switch-to-login');
+                if (switchLink) {
+                    switchLink.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        switchAuthTab('login');
+                    });
+                }
+            }
+            clearMessages();
+        }
+
+        // Handle login
+        async function handleLogin(e) {
+            e.preventDefault();
+            clearMessages();
+            
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            
+            try {
+                if (isFirebaseAvailable && window.firebase.signInWithEmailAndPassword) {
+                    await window.firebase.signInWithEmailAndPassword(window.firebase.auth, email, password);
+                    showSuccess("Login realizado com sucesso!");
+                } else {
+                    // Demo mode
+                    showSuccess("Login realizado em modo demonstração!");
+                    currentUser = { 
+                        displayName: email.split('@')[0], 
+                        email: email,
+                        uid: "demo-" + Date.now()
+                    };
+                    showDashboard();
+                    loadDemoData();
+                }
+            } catch (error) {
+                console.error("Login error:", error);
+                showError("Erro ao fazer login: " + (error.message || "Verifique suas credenciais"));
+            }
+        }
+
+        // Handle Google login
+        async function handleGoogleLogin() {
+            clearMessages();
+            
+            try {
+                if (isFirebaseAvailable && window.firebase.signInWithPopup) {
+                    const result = await window.firebase.signInWithPopup(window.firebase.auth, window.firebase.googleProvider);
+                    const user = result.user;
+                    
+                    // Save user data to Firestore if it's a new user
+                    const userDoc = await window.firebase.getDoc(window.firebase.doc(window.firebase.db, "users", user.uid));
+                    
+                    if (!userDoc.exists()) {
+                        await window.firebase.setDoc(window.firebase.doc(window.firebase.db, "users", user.uid), {
+                            name: user.displayName,
+                            email: user.email,
+                            photoURL: user.photoURL,
+                            provider: "google",
+                            createdAt: new Date().toISOString()
+                        });
+                    }
+                    
+                    showSuccess("Login com Google realizado com sucesso!");
+                } else {
+                    // Demo mode for Google login
+                    showSuccess("Login com Google (modo demonstração)!");
+                    currentUser = { 
+                        displayName: "Usuário Google", 
+                        email: "usuario@google.com",
+                        photoURL: "https://lh3.googleusercontent.com/a/default-user",
+                        uid: "google-demo-" + Date.now()
+                    };
+                    showDashboard();
+                    loadDemoData();
+                }
+            } catch (error) {
+                console.error("Google login error:", error);
+                
+                // Special handling for unauthorized domain error
+                if (error.code === 'auth/unauthorized-domain') {
+                    showError("Erro: Domínio não autorizado. Para usar login com Google, configure seu domínio no Firebase Console.");
+                    
+                    // Provide instructions
+                    const instructions = document.createElement('div');
+                    instructions.className = 'error-message';
+                    instructions.style.marginTop = '10px';
+                    instructions.innerHTML = `
+                        <strong>Como corrigir:</strong>
+                        <ol style="margin-left: 20px; margin-top: 5px;">
+                            <li>Acesse o <a href="https://console.firebase.google.com/" target="_blank">Firebase Console</a></li>
+                            <li>Selecione seu projeto (agrox-2466d)</li>
+                            <li>Vá para Authentication → Sign-in method</li>
+                            <li>Clique em "Google" e habilite-o</li>
+                            <li>Em "Domínios autorizados", adicione: ${window.location.hostname || 'localhost'}</li>
+                            <li>Salve as alterações</li>
+                        </ol>
+                    `;
+                    errorMessage.parentNode.insertBefore(instructions, errorMessage.nextSibling);
+                } else {
+                    showError("Erro ao fazer login com Google: " + (error.message || "Tente novamente"));
+                }
+            }
+        }
+
+        // Handle registration
+        async function handleRegister(e) {
+            e.preventDefault();
+            clearMessages();
+            
+            const name = document.getElementById('register-name').value;
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+            const confirmPassword = document.getElementById('register-confirm-password').value;
+            
+            // Validate passwords match
+            if (password !== confirmPassword) {
+                showError("As senhas não coincidem.");
+                return;
+            }
+            
+            try {
+                if (isFirebaseAvailable && window.firebase.createUserWithEmailAndPassword) {
+                    const userCredential = await window.firebase.createUserWithEmailAndPassword(window.firebase.auth, email, password);
+                    
+                    // Save user data to Firestore
+                    await window.firebase.setDoc(window.firebase.doc(window.firebase.db, "users", userCredential.user.uid), {
+                        name: name,
+                        email: email,
+                        createdAt: new Date().toISOString()
+                    });
+                    
+                    showSuccess("Conta criada com sucesso! Faça login para continuar.");
+                    switchAuthTab('login');
+                } else {
+                    // Demo mode
+                    showSuccess("Conta criada em modo demonstração! Faça login para continuar.");
+                    switchAuthTab('login');
+                }
+            } catch (error) {
+                console.error("Registration error:", error);
+                showError("Erro ao criar conta: " + (error.message || "Tente novamente"));
+            }
+        }
+
+        // Handle logout
+        async function handleLogout() {
+            try {
+                if (isFirebaseAvailable && window.firebase.signOut) {
+                    await window.firebase.signOut(window.firebase.auth);
+                } else {
+                    // Demo mode
+                    currentUser = null;
+                    showAuth();
+                }
+            } catch (error) {
+                console.error("Logout error:", error);
+            }
+        }
+
+        // Show auth screen
+        function showAuth() {
+            authContainer.classList.remove('hidden');
+            dashboardContainer.classList.add('hidden');
+            clearForms();
+            clearMessages();
+        }
+
+        // Show dashboard
+        function showDashboard() {
+            authContainer.classList.add('hidden');
+            dashboardContainer.classList.remove('hidden');
+        }
+
+        // Load user data
+        async function loadUserData(user) {
+            try {
+                if (isFirebaseAvailable && window.firebase.getDoc && window.firebase.doc) {
+                    const userDoc = await window.firebase.getDoc(window.firebase.doc(window.firebase.db, "users", user.uid));
+                    
+                    if (userDoc.exists()) {
+                        const userData = userDoc.data();
+                        userName.textContent = userData.name || user.displayName || user.email;
+                        
+                        // Set avatar with photo or initials
+                        if (user.photoURL) {
+                            userAvatar.style.backgroundImage = `url('${user.photoURL}')`;
+                            userAvatar.textContent = '';
+                        } else if (userData.name) {
+                            userAvatar.textContent = userData.name.charAt(0).toUpperCase();
+                            userAvatar.style.backgroundImage = 'none';
+                        } else {
+                            userAvatar.textContent = user.email.charAt(0).toUpperCase();
+                            userAvatar.style.backgroundImage = 'none';
+                        }
+                    } else {
+                        userName.textContent = user.displayName || user.email;
+                        if (user.photoURL) {
+                            userAvatar.style.backgroundImage = `url('${user.photoURL}')`;
+                            userAvatar.textContent = '';
+                        } else {
+                            userAvatar.textContent = user.email.charAt(0).toUpperCase();
+                            userAvatar.style.backgroundImage = 'none';
+                        }
+                    }
+                } else {
+                    // Demo mode
+                    loadDemoData();
+                }
+            } catch (error) {
+                console.error("Error loading user data:", error);
+                userName.textContent = user?.displayName || user?.email || "Usuário";
+                userAvatar.textContent = user?.displayName?.charAt(0) || user?.email?.charAt(0) || "U";
+                userAvatar.style.backgroundImage = 'none';
+            }
+        }
+
+        // Load demo data (when Firebase is not available)
+        function loadDemoData() {
+            userName.textContent = currentUser?.displayName || "Usuário Demo";
+            userAvatar.textContent = currentUser?.displayName?.charAt(0) || "U";
+            userAvatar.style.backgroundImage = currentUser?.photoURL ? `url('${currentUser.photoURL}')` : 'none';
+        }
+
+        // Load crops into the grid
+        function loadCrops() {
+            cropsGrid.innerHTML = '';
+            
+            cropsData.forEach(crop => {
+                const cropCard = document.createElement('div');
+                cropCard.className = 'crop-card';
+                cropCard.dataset.id = crop.id;
+                
+                cropCard.innerHTML = `
+                    <div class="crop-image" style="background-image: url('${crop.image}')"></div>
+                    <div class="crop-info">
+                        <h3 class="crop-name">${crop.name}</h3>
+                        <p class="crop-scientific">${crop.scientific}</p>
+                        <div class="crop-details">
+                            <div class="crop-detail">
+                                <i class="fas fa-calendar-plus"></i>
+                                <span>Plantio: ${crop.plantingSeason}</span>
+                            </div>
+                            <div class="crop-detail">
+                                <i class="fas fa-calendar-check"></i>
+                                <span>Colheita: ${crop.harvestSeason}</span>
+                            </div>
+                            <div class="crop-detail">
+                                <i class="fas fa-clock"></i>
+                                <span>Ciclo: ${crop.growthCycle}</span>
+                            </div>
+                        </div>
+                        <button class="btn crop-select-btn" data-id="${crop.id}">Selecionar Cultivo</button>
+                    </div>
+                `;
+                
+                cropsGrid.appendChild(cropCard);
+                
+                // Add click event to the select button
+                const selectBtn = cropCard.querySelector('.crop-select-btn');
+                selectBtn.addEventListener('click', () => selectCrop(crop.id));
+            });
+        }
+
+        // Select a crop
+        function selectCrop(cropId) {
+            // Remove active class from all crop cards
+            document.querySelectorAll('.crop-card').forEach(card => {
+                card.classList.remove('active');
+            });
+            
+            // Add active class to selected crop card
+            const selectedCard = document.querySelector(`.crop-card[data-id="${cropId}"]`);
+            if (selectedCard) {
+                selectedCard.classList.add('active');
+            }
+            
+            // Find the selected crop data
+            selectedCrop = cropsData.find(crop => crop.id == cropId);
+            
+            // Update crop details
+            updateCropDetails(selectedCrop);
+            
+            // Update condition cards
+            updateConditionCards(selectedCrop);
+            
+            // Update 3D visualization
+            update3DVisualization(selectedCrop);
+            
+            // Update implements display
+            updateImplementsDisplay(selectedCrop);
+        }
+
+        // Update crop details panel
+        function updateCropDetails(crop) {
+            cropDetails.innerHTML = `
+                <h3>${crop.name}</h3>
+                <p>${crop.description}</p>
+                <div style="margin-top: 1rem;">
+                    <p><strong>Época de Plantio:</strong> ${crop.plantingSeason}</p>
+                    <p><strong>Época de Colheita:</strong> ${crop.harvestSeason}</p>
+                    <p><strong>Ciclo de Crescimento:</strong> ${crop.growthCycle}</p>
+                    <p><strong>Tipo de Solo:</strong> ${crop.soil}</p>
+                </div>
+            `;
+        }
+
+        // Update condition cards
+        function updateConditionCards(crop) {
+            conditionCards.innerHTML = `
+                <div class="info-card ph">
+                    <div class="value">${crop.ph}</div>
+                    <div class="label">pH Ideal do Solo</div>
+                </div>
+                <div class="info-card temperature">
+                    <div class="value">${crop.temperature}</div>
+                    <div class="label">Temperatura Ideal</div>
+                </div>
+                <div class="info-card rain">
+                    <div class="value">${crop.rainfall}</div>
+                    <div class="label">Precipitação</div>
+                </div>
+                <div class="info-card soil">
+                    <div class="value">${crop.soil.split(',')[0]}</div>
+                    <div class="label">Tipo de Solo</div>
+                </div>
+            `;
+        }
+
+        // Load implements into the grid
+        function loadImplements() {
+            implementsGrid.innerHTML = '';
+            
+            implementsData.forEach(impl => {
+                const implementCard = document.createElement('div');
+                implementCard.className = 'implement-card';
+                
+                implementCard.innerHTML = `
+                    <div class="implement-image" style="background-color: #e0e0e0; display: flex; align-items: center; justify-content: center;">
+                        <i class="fas fa-tractor" style="font-size: 3rem; color: #999;"></i>
+                    </div>
+                    <div class="implement-info">
+                        <h4 class="implement-name">${impl.name}</h4>
+                        <p class="implement-type">${impl.type}</p>
+                        <p>${impl.description}</p>
+                    </div>
+                `;
+                
+                implementsGrid.appendChild(implementCard);
+            });
+        }
+
+        // Update implements display based on selected crop
+        function updateImplementsDisplay(crop) {
+            // Highlight compatible implements
+            document.querySelectorAll('.implement-card').forEach((card, index) => {
+                const implement = implementsData[index];
+                if (implement.compatibleCrops.includes(crop.id)) {
+                    card.style.border = '2px solid var(--primary-color)';
+                } else {
+                    card.style.border = 'none';
+                }
+            });
+        }
+
+        // Switch between different views
+        function switchView(view) {
+            currentView = view;
+            
+            // Update button states
+            document.getElementById('view-plant-btn').classList.toggle('active', view === 'plant');
+            document.getElementById('view-field-btn').classList.toggle('active', view === 'field');
+            document.getElementById('view-implements-btn').classList.toggle('active', view === 'implements');
+            
+            // Update 3D visualization based on view
+            update3DVisualization(selectedCrop);
+        }
+
+        // 3D Visualization Variables
+        let scene, camera, renderer, controls;
+        let currentObject = null;
+        let isRotating = false;
+
+        // Initialize 3D visualization
+        function init3DVisualization() {
+            try {
+                // Create scene
+                scene = new THREE.Scene();
+                scene.background = new THREE.Color(0xf0f0f0);
+                
+                // Create camera
+                camera = new THREE.PerspectiveCamera(45, visualizationContainer.clientWidth / visualizationContainer.clientHeight, 0.1, 1000);
+                camera.position.set(5, 5, 5);
+                
+                // Create renderer
+                renderer = new THREE.WebGLRenderer({ antialias: true });
+                renderer.setSize(visualizationContainer.clientWidth, visualizationContainer.clientHeight);
+                visualizationContainer.innerHTML = '';
+                visualizationContainer.appendChild(renderer.domElement);
+                
+                // Add lights
+                const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+                scene.add(ambientLight);
+                
+                const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+                directionalLight.position.set(10, 20, 5);
+                scene.add(directionalLight);
+                
+                // Add a grid helper
+                const gridHelper = new THREE.GridHelper(10, 10);
+                scene.add(gridHelper);
+                
+                // Create orbit controls if available
+                if (typeof THREE.OrbitControls !== 'undefined') {
+                    controls = new THREE.OrbitControls(camera, renderer.domElement);
+                    controls.enableDamping = true;
+                    controls.dampingFactor = 0.05;
+                }
+                
+                // Initial render
+                render();
+                
+                // Handle window resize
+                window.addEventListener('resize', onWindowResize);
+                
+                // Create initial plant model
+                if (cropsData.length > 0) {
+                    update3DVisualization(cropsData[0]);
+                }
+            } catch (error) {
+                console.error("Erro na inicialização 3D:", error);
+                visualizationContainer.innerHTML = `
+                    <div style="display: flex; align-items: center; justify-content: center; height: 100%; color: #666;">
+                        <div style="text-align: center;">
+                            <i class="fas fa-exclamation-triangle" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+                            <p>Visualização 3D não disponível</p>
+                            <p style="font-size: 0.8rem;">O sistema continuará funcionando normalmente</p>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // Update 3D visualization based on selected crop and view
+        function update3DVisualization(crop) {
+            if (!scene || !renderer) return;
+            
+            // Remove previous object
+            if (currentObject) {
+                scene.remove(currentObject);
+            }
+            
+            // Create new object based on current view
+            let object;
+            
+            if (currentView === 'plant') {
+                // Create a plant model
+                object = createPlantModel(crop);
+            } else if (currentView === 'field') {
+                // Create a field model
+                object = createFieldModel(crop);
+            } else if (currentView === 'implements') {
+                // Create an implement model
+                object = createImplementModel(crop);
+            }
+            
+            if (object) {
+                scene.add(object);
+                currentObject = object;
+                
+                // Center the object
+                const box = new THREE.Box3().setFromObject(object);
+                const center = box.getCenter(new THREE.Vector3());
+                object.position.sub(center);
+                
+                render();
+            }
+        }
+
+        // Create a simple plant model
+        function createPlantModel(crop) {
+            const group = new THREE.Group();
+            
+            // Create stem (cylinder)
+            const stemGeometry = new THREE.CylinderGeometry(0.1, 0.15, 2, 8);
+            let stemMaterial;
+            
+            // Color based on crop type
+            if (crop.name.includes("Cana")) {
+                stemMaterial = new THREE.MeshPhongMaterial({ color: 0x8bc34a });
+            } else if (crop.name.includes("Trigo")) {
+                stemMaterial = new THREE.MeshPhongMaterial({ color: 0xd4a574 });
+            } else if (crop.name.includes("Milho")) {
+                stemMaterial = new THREE.MeshPhongMaterial({ color: 0x8bc34a });
+            } else {
+                stemMaterial = new THREE.MeshPhongMaterial({ color: 0x4caf50 });
+            }
+            
+            const stem = new THREE.Mesh(stemGeometry, stemMaterial);
+            group.add(stem);
+            
+            // Create leaves (planes)
+            const leafGeometry = new THREE.PlaneGeometry(0.5, 1.5);
+            const leafMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x4caf50,
+                side: THREE.DoubleSide 
+            });
+            
+            for (let i = 0; i < 4; i++) {
+                const leaf = new THREE.Mesh(leafGeometry, leafMaterial);
+                leaf.position.set(0, 0.5 + i * 0.4, 0);
+                leaf.rotation.x = Math.PI / 4;
+                leaf.rotation.z = (i * Math.PI) / 2;
+                group.add(leaf);
+            }
+            
+            // Create fruit/grains (spheres)
+            if (crop.name.includes("Milho") || crop.name.includes("Trigo") || crop.name.includes("Soja")) {
+                const fruitGeometry = new THREE.SphereGeometry(0.3, 8, 8);
+                const fruitMaterial = new THREE.MeshPhongMaterial({ 
+                    color: crop.name.includes("Milho") ? 0xffeb3b : 
+                           crop.name.includes("Trigo") ? 0xd4a574 : 0x8d6e63 
+                });
+                
+                const fruit = new THREE.Mesh(fruitGeometry, fruitMaterial);
+                fruit.position.set(0, 1.5, 0);
+                group.add(fruit);
+            }
+            
+            return group;
+        }
+
+        // Create a field model
+        function createFieldModel(crop) {
+            const group = new THREE.Group();
+            
+            // Create ground (plane)
+            const groundGeometry = new THREE.PlaneGeometry(8, 8);
+            const groundMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x8d6e63,
+                side: THREE.DoubleSide 
+            });
+            
+            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = Math.PI / 2;
+            ground.position.y = -0.5;
+            group.add(ground);
+            
+            // Create multiple plants in rows
+            const plant = createPlantModel(crop);
+            plant.scale.set(0.5, 0.5, 0.5);
+            
+            for (let x = -3; x <= 3; x += 2) {
+                for (let z = -3; z <= 3; z += 2) {
+                    const plantClone = plant.clone();
+                    plantClone.position.set(x, 0, z);
+                    group.add(plantClone);
+                }
+            }
+            
+            return group;
+        }
+
+        // Create an implement model
+        function createImplementModel(crop) {
+            const group = new THREE.Group();
+            
+            // Create tractor body
+            const bodyGeometry = new THREE.BoxGeometry(2, 0.5, 1);
+            const bodyMaterial = new THREE.MeshPhongMaterial({ color: 0xff5722 });
+            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            group.add(body);
+            
+            // Create tractor cabin
+            const cabinGeometry = new THREE.BoxGeometry(0.8, 0.8, 0.8);
+            const cabinMaterial = new THREE.MeshPhongMaterial({ color: 0x2196f3 });
+            const cabin = new THREE.Mesh(cabinGeometry, cabinMaterial);
+            cabin.position.set(0.5, 0.65, 0);
+            group.add(cabin);
+            
+            // Create wheels
+            const wheelGeometry = new THREE.CylinderGeometry(0.3, 0.3, 0.2, 16);
+            const wheelMaterial = new THREE.MeshPhongMaterial({ color: 0x212121 });
+            
+            // Rear wheels
+            for (let i = 0; i < 2; i++) {
+                const wheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
+                wheel.rotation.z = Math.PI / 2;
+                wheel.position.set(-0.6, -0.3, i === 0 ? -0.6 : 0.6);
+                group.add(wheel);
+            }
+            
+            // Front wheels
+            for (let i = 0; i < 2; i++) {
+                const wheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
+                wheel.rotation.z = Math.PI / 2;
+                wheel.position.set(0.6, -0.3, i === 0 ? -0.6 : 0.6);
+                group.add(wheel);
+            }
+            
+            return group;
+        }
+
+        // Render the 3D scene
+        function render() {
+            if (renderer && scene && camera) {
+                renderer.render(scene, camera);
+                
+                if (controls) {
+                    controls.update();
+                }
+                
+                // Auto-rotate if enabled
+                if (isRotating && currentObject) {
+                    currentObject.rotation.y += 0.01;
+                }
+                
+                requestAnimationFrame(render);
+            }
+        }
+
+        // Handle window resize
+        function onWindowResize() {
+            if (camera && renderer && visualizationContainer) {
+                camera.aspect = visualizationContainer.clientWidth / visualizationContainer.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(visualizationContainer.clientWidth, visualizationContainer.clientHeight);
+            }
+        }
+
+        // 3D visualization control functions
+        function rotateView() {
+            isRotating = !isRotating;
+            const rotateBtn = document.getElementById('rotate-view-btn');
+            if (isRotating) {
+                rotateBtn.innerHTML = '<i class="fas fa-pause"></i> Parar';
+                rotateBtn.style.backgroundColor = 'var(--primary-color)';
+                rotateBtn.style.color = 'white';
+            } else {
+                rotateBtn.innerHTML = '<i class="fas fa-sync-alt"></i> Girar';
+                rotateBtn.style.backgroundColor = '';
+                rotateBtn.style.color = '';
+            }
+        }
+
+        function zoomIn() {
+            if (camera) {
+                camera.position.multiplyScalar(0.9);
+            }
+        }
+
+        function zoomOut() {
+            if (camera) {
+                camera.position.multiplyScalar(1.1);
+            }
+        }
+
+        function resetView() {
+            if (camera) {
+                camera.position.set(5, 5, 5);
+                if (controls) {
+                    controls.reset();
+                }
+                isRotating = false;
+                const rotateBtn = document.getElementById('rotate-view-btn');
+                rotateBtn.innerHTML = '<i class="fas fa-sync-alt"></i> Girar';
+                rotateBtn.style.backgroundColor = '';
+                rotateBtn.style.color = '';
+            }
+        }
+
+        // Utility functions
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.remove('hidden');
+            successMessage.classList.add('hidden');
+        }
+
+        function showSuccess(message) {
+            successMessage.textContent = message;
+            successMessage.classList.remove('hidden');
+            errorMessage.classList.add('hidden');
+        }
+
+        function clearMessages() {
+            errorMessage.classList.add('hidden');
+            successMessage.classList.add('hidden');
+            // Remove any additional instruction messages
+            const instructions = document.querySelectorAll('.error-message + .error-message');
+            instructions.forEach(el => el.remove());
+        }
+
+        function clearForms() {
+            loginForm.reset();
+            registerForm.reset();
+        }
+
+        // Select the first crop by default
+        setTimeout(() => {
+            if (cropsData.length > 0 && !selectedCrop) {
+                selectCrop(cropsData[0].id);
+            }
+        }, 100);
+    </script>
+</body>
+</html>
